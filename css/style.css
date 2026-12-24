@@ -132,7 +132,14 @@ dialog p b,dialog li b{color:var(--texte)}
 .rond{width:44px;height:44px;display:grid;place-items:center;color:var(--lune);flex:none}.rond .ico{width:22px}
 .mini{min-height:40px;padding:0 12px;background:var(--trait);font-weight:700;font-size:15px;flex:none}
 .moi{color:#F0B57A}
-#miens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.son{border-top:1px solid var(--trait);padding:4px 0 10px}
+.sonTete{display:flex;align-items:center;gap:8px;min-height:50px}.sonTete b{flex:1;font-size:17px;line-height:1.15}.sonTete .rond .ico{width:26px}
+.sonTete i{display:block;font-style:normal;font-weight:500;font-size:14px;color:var(--doux)}
+.scenes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.filtre{position:sticky;top:64px;z-index:2;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:6px 0 8px;background:var(--bois)}
+.scenes button,.filtre button{min-height:44px;background:var(--trait);color:var(--doux);font-weight:700;font-size:14px;line-height:1.1}.filtre button{background:var(--nuit)}
+.filtre small{display:block;font-weight:500;font-size:12px}
+.scenes [aria-pressed=true],.filtre [aria-pressed=true]{background:var(--lune);color:#0B0908}.scenes button:disabled{opacity:.6;cursor:default}
+@media (max-width:359px){.scenes,.filtre{grid-template-columns:repeat(4,1fr)}}
 .pile{display:grid;gap:8px;margin-top:12px}
 input[type=text]{width:100%;min-height:48px;padding:0 14px;border:0;background:var(--nuit);font-size:17px}
 input[type=text]::placeholder{color:var(--doux)}

@@ -157,11 +157,17 @@ const Moteur = {
     if (this.suspense) this.majMusique(1);
     if (this.prochainCoeur < now) this.prochainCoeur = now + .06;
     while (this.prochainCoeur < now + avance) { this.battement(this.prochainCoeur); this.prochainCoeur += 60 / (50 + 45 * rampe(this.tension(), .3, .9)); }
-    // décor automatique : uniquement chouette et volets, selon la nuit. Jamais un son de loup, jamais un indice.
+    // décor automatique : les sons de DECOR (banque.js), selon la nuit. Jamais un son de loup, jamais un indice.
     if (SCENES[this.etat.scene].decor && this.reglages.decor !== 'coupe') {
       if (!this.prochainDecor) this.planifierDecor();
-      if (now > this.prochainDecor) { if (!this.silence && !this.coupe && now > this.roleJusqua) this.jouer(Math.random() < .82 ? 'sfx_chouette' : 'sfx_volets', { dist: hasard(.55, .9), vol: .8, auto: 1 }); this.planifierDecor(); }
+      if (now > this.prochainDecor) { if (!this.silence && !this.coupe && now > this.roleJusqua) this.jouerDecor(); this.planifierDecor(); }
     } else this.prochainDecor = 0;
+  },
+  // tirage au sort pondéré par la nuit. Seule la chouette peut revenir deux fois de suite.
+  jouerDecor() {
+    const n = NUITS.indexOf(this.nuit()), l = DECOR.filter(d => d.part[n] && (d.son === 'sfx_chouette' || d.son !== this.dernierDecor));
+    let x = Math.random() * l.reduce((s, d) => s + d.part[n], 0); const d = l.find(d => (x -= d.part[n]) < 0) || l[0];
+    this.dernierDecor = d.son; return this.jouer(d.son, { dist: hasard(...d.dist), vol: .8, auto: 1 });
   },
   planifierDecor() { const [a, b] = this.nuit().chouette; this.prochainDecor = this.ctx.currentTime + hasard(a, b) * (this.reglages.decor === 'rare' ? 2.2 : 1); },
 

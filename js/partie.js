@@ -111,6 +111,42 @@ const Partie = {
   },
 };
 
+// ───────── Disposition : quel bouton dans quelle scène, au choix du MJ ─────────
+const Disposition = {
+  choix: {}, // scène → identifiants des boutons. Une scène absente garde ses boutons d'origine (PADS)
+  max(scene) { return scene === 'roles' ? 3 : 9; }, // « Rôles » contient déjà jusqu'à 6 appels
+  charger() { this.choix = this.valider(Stockage.lire('pads', {})); },
+  sauver() { Stockage.ecrire('pads', this.choix); },
+  valider(o) {
+    const r = {};
+    for (const s of ORDRE) if (Array.isArray(o?.[s])) r[s] = [...new Set(o[s].filter(x => typeof x === 'string' && /^\w{1,40}$/.test(x)))].slice(0, this.max(s));
+    return r;
+  },
+  pad(id) { if (Object.hasOwn(P, id)) return P[id]; const s = id.startsWith('moi_') && MesSons.liste.find(s => s.id === id); return s ? { nom: s.nom, ico: 'note', son: id } : null; },
+  modifiee() { return Object.keys(this.choix).length > 0; },
+  liste(scene) {
+    if (this.choix[scene]) return this.choix[scene].filter(id => this.pad(id));
+    const l = PADS[scene]?.({ chasseur: true, cupidon: true }) || []; return Object.keys(P).filter(id => l.includes(P[id])).sort((a, b) => l.indexOf(P[a]) - l.indexOf(P[b]));
+  },
+  // ajoute ou retire un bouton. Renvoie false si la scène est pleine
+  basculer(id, scene) {
+    const l = this.liste(scene), i = l.indexOf(id);
+    if (i >= 0) l.splice(i, 1); else if (l.length >= this.max(scene)) return false; else l.push(id);
+    this.choix[scene] = l; this.sauver(); return true;
+  },
+  oublier(id) { for (const s in this.choix) this.choix[s] = this.choix[s].filter(x => x !== id); this.sauver(); },
+  origine() { this.choix = {}; Stockage.effacer('pads'); },
+  // la répétition guidée garde les boutons d'origine : ses consignes en ont besoin
+  pads(scene, roles, repetition) {
+    let l = this.choix[scene] && !repetition ? this.liste(scene).map(id => this.pad(id)).filter(p => !p.siRole || roles[p.siRole]) : PADS[scene]?.(roles) || [];
+    // les deux verdicts restent dans deux coins opposés : une erreur ici gâcherait la partie
+    if (l.includes(P.loupMort)) l = [P.loupMort, ...l.filter(p => p !== P.loupMort)];
+    if (l.includes(P.innocent)) l = [...l.filter(p => p !== P.innocent), P.innocent];
+    return l;
+  },
+};
+Disposition.charger();
+
 // ───────── Ses propres sons ─────────
 const MesSons = {
   liste: [],
@@ -133,10 +169,11 @@ const MesSons = {
   },
   async garder(id, nom, wav) { await Stockage.garder({ id, nom, wav }); Moteur.perso[id] = await Moteur.decoder(wav.slice(0)); this.liste = this.liste.filter(s => s.id !== id).concat({ id, nom, wav }); },
   async jeter(id) { await Stockage.jeter(id); delete Moteur.perso[id]; this.liste = this.liste.filter(s => s.id !== id); },
-  exporter() { const b64 = b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }; return JSON.stringify({ appli: 'la-veillee-des-loups', version: 1, sons: this.liste.map(s => ({ id: s.id, nom: s.nom, wav: b64(s.wav) })) }); },
+  exporter() { const b64 = b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }; return JSON.stringify({ appli: 'la-veillee-des-loups', version: 1, pads: Disposition.choix, sons: this.liste.map(s => ({ id: s.id, nom: s.nom, wav: b64(s.wav) })) }); },
   async importer(txt) {
     const o = JSON.parse(txt); if (o.appli !== 'la-veillee-des-loups') throw new Error('format'); let n = 0;
-    for (const s of o.sons) if (/^(moi_\w+|sfx_\w+|role_\w+)$/.test(s.id)) { await this.garder(s.id, String(s.nom).slice(0, 28), Uint8Array.from(atob(s.wav), c => c.charCodeAt(0)).buffer); n++; }
+    for (const s of o.sons || []) if (/^(moi_\w+|sfx_\w+|role_\w+)$/.test(s.id)) { await this.garder(s.id, String(s.nom).slice(0, 28), Uint8Array.from(atob(s.wav), c => c.charCodeAt(0)).buffer); n++; }
+    if (o.pads) { Disposition.choix = Disposition.valider(o.pads); Disposition.sauver(); }
     return n;
   },
 };

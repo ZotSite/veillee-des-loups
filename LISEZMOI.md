@@ -18,7 +18,7 @@ Dans VS Code, tu peux aussi installer l'extension **Live Server**, faire un clic
 | `js/sons.js` | Les sons en base64. Ne pas modifier à la main |
 | `js/banque.js` | **Le plus simple à modifier** : la liste des sons, les rôles, les scènes, les boutons de chaque scène et les phrases du souffleur |
 | `js/moteur.js` | Le moteur audio : ambiances, fondus, réverbération, cœur qui bat |
-| `js/partie.js` | La sauvegarde, le déroulement de la partie et les sons enregistrés au micro |
+| `js/partie.js` | La sauvegarde, le déroulement de la partie, le choix des boutons de chaque scène et les sons enregistrés au micro |
 | `js/dessins.js` | Les icônes et les paysages en linogravure |
 | `js/interface.js` | Les écrans et les boutons |
 | `js/cartes-dessins.js` | Les dessins des cartes des rôles et des signes |
@@ -30,7 +30,8 @@ Les scripts se chargent dans l'ordre de `index.html`. Chacun utilise ce que les 
 
 - **Changer une phrase du souffleur** : `SOUFFLEUR` dans `js/banque.js`.
 - **Changer le volume d'un son** : la valeur `vol` dans `SONS`, dans `js/banque.js`.
-- **Changer les boutons d'une scène** : `PADS` dans `js/banque.js`.
+- **Changer les boutons d'une scène** : dans l'appli, écran « Les sons ». Les boutons d'origine sont dans `PADS`, dans `js/banque.js`.
+- **Changer les bruits qui partent tout seuls la nuit** : `DECOR` dans `js/banque.js`.
 - **Ajouter une carte de base** : une ligne dans `BASE` (`js/cartes.js`) et son dessin dans `js/cartes-dessins.js`.
 
 ## Bon à savoir

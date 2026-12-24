@@ -5,7 +5,6 @@ const SONS = {
   sfx_chouette:     { nom: 'Chouette', v: ['sfx_chouette1', 'sfx_chouette2'], vol: .85, rev: 'foret', wet: .5 },
   sfx_hurlement:    { nom: 'Hurlement', v: ['sfx_hurlement1', 'sfx_hurlement2', 'sfx_hurlement3'], vol: 1.15, rev: 'vallee', wet: .45, fort: 1 },
   sfx_grognement:   { nom: 'Grognement', v: ['sfx_grognement1', 'sfx_grognement2', 'sfx_grognement3', 'sfx_grognement4'], vol: 1, rev: 'foret', wet: .12, fort: 1 },
-  sfx_branche:      { nom: 'Branche qui craque', v: ['sfx_branche'], vol: .95, rev: 'foret', wet: .3 },
   sfx_pas:          { nom: 'Pas dans les feuilles', v: ['sfx_pas'], vol: .75, rev: 'foret', wet: .15 },
   sfx_porte:        { nom: 'Porte qui grince', v: ['sfx_porte'], vol: .75, rev: 'foret', wet: .25 },
   sfx_volets:       { nom: 'Volets qui claquent', v: ['sfx_volets'], vol: .85, rev: 'foret', wet: .3 },
@@ -15,9 +14,12 @@ const SONS = {
   sfx_cloches_fete: { nom: 'Cloches de fête', v: ['sfx_cloches_fete'], vol: .95, rev: 'vallee', wet: .2, fort: 1 },
   sfx_coq:          { nom: 'Coq', v: ['sfx_coq'], vol: .85, rev: 'vallee', wet: .25 },
   sfx_foule_choc:   { nom: 'Foule horrifiée', v: ['sfx_foule_choc'], vol: .95, rev: 'foret', wet: .25, fort: 1 },
-  sfx_fusil:        { nom: 'Coup de fusil', v: ['sfx_fusil'], vol: 1.3, rev: 'vallee', wet: .3, fort: 1 },
+  sfx_fusil:        { nom: 'Coup de fusil', v: ['sfx_fusil1', 'sfx_fusil2'], vol: 1.3, rev: 'vallee', wet: .15, fort: 1 },
   sfx_tambour_fin:  { nom: 'Coup de tambour', v: ['sfx_tambour_fin'], vol: 1, rev: 'foret', wet: .3 },
   sfx_harpe:        { nom: 'Harpe', v: ['sfx_harpe'], vol: .8, rev: 'vallee', wet: .35 },
+  sfx_chien:        { nom: 'Chien au loin', v: ['sfx_chien1', 'sfx_chien2', 'sfx_chien3'], vol: .9, rev: 'vallee', wet: .25 },
+  sfx_rafale:       { nom: 'Rafale de vent', v: ['sfx_rafale1', 'sfx_rafale2'], vol: .95, rev: 'foret', wet: .1 },
+  sfx_clocher:      { nom: 'Clocher au loin', v: ['sfx_clocher'], vol: .75, rev: 'vallee', wet: .35 },
   role_voleur:      { nom: 'Appel du Voleur', v: ['role_voleur'], vol: .8, rev: 'foret', wet: .25, fixe: 1 },
   role_cupidon:     { nom: 'Appel de Cupidon', v: ['role_cupidon'], vol: .8, rev: 'foret', wet: .25, fixe: 1 },
   role_amoureux:    { nom: 'Appel des Amoureux', v: ['role_amoureux'], vol: .8, rev: 'foret', wet: .25, fixe: 1 },
@@ -47,6 +49,17 @@ const NUITS = [
   { tension: 75, chouette: [60, 120], grillons: 0,   vent: .16, plainte: .58, loin: .06 },
 ];
 
+// Décor automatique de la nuit : l'appli tire un de ces sons au hasard, sans jamais regarder la partie. Aucun indice possible.
+// part : chances d'être tiré à la nuit 1, 2, 3, puis 4 et suivantes (0 = jamais), dist : éloignement, de 0 (tout près) à 1 (très loin)
+// Pas de son de loup ici. Le clocher sonne toujours pareil : un nombre de coups variable ferait croire à un nombre de morts.
+const DECOR = [
+  { son: 'sfx_chouette', part: [48, 46, 42, 38], dist: [.55, .9] },
+  { son: 'sfx_volets',   part: [12, 14, 18, 24], dist: [.55, .9] },
+  { son: 'sfx_chien',    part: [20, 18, 12, 0],  dist: [.45, .75] }, // à la nuit 4, même les chiens se taisent
+  { son: 'sfx_rafale',   part: [8, 14, 20, 30],  dist: [.15, .45] },
+  { son: 'sfx_clocher',  part: [12, 8, 8, 8],    dist: [.45, .7] },
+];
+
 // Volume de chaque couche d'ambiance selon la scène. n = nuit, t = tension (0 à 1)
 const SCENES = {
   veillee: { nom: 'La veillée', court: 'Veillée', mus: .25,
@@ -66,37 +79,50 @@ const SCENES = {
 };
 const ORDRE = Object.keys(SCENES);
 
-// Pads de chaque scène. son = un bruitage, seq = un coup de théâtre (Partie.seq), tenu / long = geste particulier
+// Tous les boutons possibles. son = un bruitage, seq = un coup de théâtre (Partie.seq), tenu / long = geste particulier
+// siRole : le bouton n'apparaît que si ce rôle est dans la partie. Le MJ choisit les scènes de chaque bouton dans l'écran « Les sons ».
 const P = {
   chouette: { nom: 'Chouette', ico: 'chouette', son: 'sfx_chouette' },
+  cloche: { nom: 'Cloche funèbre', ico: 'cloche', son: 'sfx_cloche' },
   clocheLoin: { nom: 'Cloche au loin', ico: 'cloche', son: 'sfx_cloche', opt: { dist: .85 } },
   volets: { nom: 'Volets', ico: 'volet', son: 'sfx_volets' },
   porte: { nom: 'Porte qui grince', ico: 'porte', son: 'sfx_porte' },
-  branche: { nom: 'Branche', ico: 'branche', son: 'sfx_branche' },
+  rafale: { nom: 'Rafale de vent', ico: 'rafale', son: 'sfx_rafale' },
+  chien: { nom: 'Chien au loin', ico: 'chien', son: 'sfx_chien', opt: { dist: .4 } },
+  clocher: { nom: 'Clocher au loin', ico: 'clocher', son: 'sfx_clocher', opt: { dist: .4 } },
   pas: { nom: 'Pas', ico: 'pas', son: 'sfx_pas' },
   corbeau: { nom: 'Corbeau', ico: 'corbeau', son: 'sfx_corbeau' },
+  coq: { nom: 'Coq', ico: 'coq', son: 'sfx_coq' },
+  clochesFete: { nom: 'Cloches de fête', ico: 'carillon', son: 'sfx_cloches_fete' },
   harpe: { nom: 'Il était une fois', ico: 'livre', son: 'sfx_harpe' },
+  tonnerre: { nom: 'Tonnerre', ico: 'eclair', son: 'sfx_tonnerre', opt: { dist: .1 } },
   tonnerreLoin: { nom: 'Orage au loin', ico: 'eclair', son: 'sfx_tonnerre', opt: { dist: .8 } },
   appelLoups: { nom: 'Appeler les loups', ico: 'lune', son: 'role_loups' },
   meute: { nom: 'La meute', ico: 'meute', seq: 'meute' },
   grognement: { nom: 'Grognement', ico: 'griffe', son: 'sfx_grognement' },
+  hurlement: { nom: 'Hurlement', ico: 'hurlement', son: 'sfx_hurlement', opt: { dist: .5 } },
   derriere: { nom: 'Juste derrière', ico: 'loup', son: 'sfx_hurlement', opt: { dist: 0 } },
   stupeur: { nom: 'Stupeur', ico: 'foule', son: 'sfx_foule_choc' },
-  chasseur: { nom: 'Le Chasseur tire', ico: 'fusil', son: 'sfx_fusil' },
-  amoureux: { nom: 'L’amoureux meurt', ico: 'brise', seq: 'amoureux' },
+  chasseur: { nom: 'Le Chasseur tire', ico: 'fusil', son: 'sfx_fusil', siRole: 'chasseur' },
+  amoureux: { nom: 'L’amoureux meurt', ico: 'brise', seq: 'amoureux', siRole: 'cupidon' },
   loupMort: { nom: 'Loup éliminé', ico: 'loup', seq: 'loupMort', sang: 1 },
   innocent: { nom: 'Innocent éliminé', ico: 'tombe', seq: 'innocent', sang: 1 },
   tambour: { nom: 'Tambour (tenir)', ico: 'tambour', tenu: 1 },
+  tambourFin: { nom: 'Coup de tambour', ico: 'tambour', son: 'sfx_tambour_fin' },
   murmure: { nom: 'Rumeur', ico: 'foule', seq: 'rumeur' },
   vVillage: { nom: 'Le village gagne', ico: 'cloche', seq: 'vVillage', long: 1 },
   vLoups: { nom: 'Les loups gagnent', ico: 'meute', seq: 'vLoups', long: 1, sang: 1 },
-  vAmoureux: { nom: 'Les amoureux gagnent', ico: 'coeur', seq: 'vAmoureux', long: 1 },
+  vAmoureux: { nom: 'Les amoureux gagnent', ico: 'coeur', seq: 'vAmoureux', long: 1, siRole: 'cupidon' },
 };
+// les appels des rôles : déjà dans la scène « Rôles », mais on peut aussi les mettre ailleurs
+for (const r in ROLES) if (ROLES[r].son && r !== 'loups') P['appel_' + r] = { nom: `Appel : ${ROLES[r].nom}`, ico: ROLES[r].ico, son: ROLES[r].son, appel: 1 };
+
+// Les boutons d'origine de chaque scène, tant que le MJ n'a rien changé
 const PADS = {
   veillee: () => [P.harpe, P.porte, P.clocheLoin, P.corbeau, P.volets, P.tonnerreLoin],
-  nuit: () => [P.chouette, P.clocheLoin, P.volets, P.porte, P.branche, P.pas],
-  loups: () => [P.appelLoups, P.meute, P.grognement, P.branche, P.pas, P.derriere],
-  matin: r => [r.chasseur ? P.chasseur : P.porte, r.cupidon ? P.amoureux : P.volets, P.corbeau, P.stupeur],
+  nuit: () => [P.chouette, P.clocheLoin, P.volets, P.porte, P.rafale, P.pas],
+  loups: () => [P.appelLoups, P.meute, P.grognement, P.rafale, P.pas, P.derriere],
+  matin: r => [r.chasseur ? P.chasseur : P.porte, P.coq, P.corbeau, P.stupeur],
   // « Loup éliminé » et « Innocent éliminé » sont dans deux coins opposés : une erreur ici gâcherait la partie
   debat: r => [P.loupMort, P.murmure, r.chasseur ? P.chasseur : P.stupeur, r.cupidon ? P.amoureux : P.corbeau, P.tambour, P.innocent],
   fin: r => [P.vVillage, P.vLoups, ...(r.cupidon ? [P.vAmoureux] : [])],

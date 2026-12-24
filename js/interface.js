@@ -103,9 +103,10 @@ function dessiner() {
 let padsCourants = [];
 function majPads() {
   const e = Partie.e; actifs.clear();
-  padsCourants = e.scene === 'roles' ? Partie.rolesDeNuit().map(r => ({ nom: ROLES[r].nom, ico: ROLES[r].ico, son: ROLES[r].son, role: r })) : PADS[e.scene](e.roles);
+  const appels = e.scene === 'roles' ? Partie.rolesDeNuit().map(r => ({ nom: ROLES[r].nom, ico: ROLES[r].ico, son: ROLES[r].son, role: r })) : [];
+  padsCourants = [...appels, ...Disposition.pads(e.scene, e.roles, Partie.repetition)];
   $('pads').className = padsCourants.length > 6 ? 'trois' : '';
-  $('pads').innerHTML = padsCourants.length ? padsCourants.map((p, i) => `<button class="pad taille ${p.sang ? 'sang' : ''} ${p.role && e.appeles[p.role] ? 'appele' : ''}" data-i="${i}">${ico(p.ico)}<span>${p.nom}</span></button>`).join('') : '<p class="vide">Aucun rôle à appeler cette nuit. Passe directement aux loups.</p>';
+  $('pads').innerHTML = padsCourants.length ? padsCourants.map((p, i) => `<button class="pad taille ${p.sang ? 'sang' : ''} ${p.role && e.appeles[p.role] ? 'appele' : ''}" data-i="${i}">${ico(p.ico)}<span>${net(p.nom)}</span></button>`).join('') : `<p class="vide">${e.scene === 'roles' ? 'Aucun rôle à appeler cette nuit. Passe directement aux loups.' : 'Aucun son dans cette scène. Ajoutes-en avec la note de musique, en haut.'}</p>`;
 }
 function majMatin() {
   const e = Partie.e, z = $('matin'); z.hidden = !['roles', 'loups', 'matin'].includes(e.scene);
@@ -191,7 +192,7 @@ function reflexe(r) {
 toucher($('reflexes'), 'button', b => reflexe(b.dataset.r));
 
 // ── Écran masqué ──
-$('ouvrirMiens').innerHTML = ico('micro'); $('masquer').innerHTML = ico('cacher'); $('ouvrirReglages').innerHTML = ico('reglages');
+$('ouvrirMiens').innerHTML = ico('note'); $('masquer').innerHTML = ico('cacher'); $('ouvrirReglages').innerHTML = ico('reglages');
 $('masquer').onclick = () => { $('masque').hidden = false; };
 toucher($('masque'), 'button', b => { if (b.id === 'mReveler') reveler(); else if (b.id === 'mCartes') Cartes.ouvrir(); else reflexe(b.dataset.r); });
 $('masque').addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; const id = setTimeout(() => { $('masque').hidden = true; }, 700); fini(null, () => clearTimeout(id)); });
@@ -205,12 +206,12 @@ function ouvrirReglages() {
   d.innerHTML = tete('tReglages', 'Réglages') + vol('ambiance', 'Ambiance') + vol('musique', 'Tension et cœur') + vol('bruitages', 'Bruitages')
     + `<div class="ligne"><label for="v_fondu">Fondu entre scènes</label><input type="range" id="v_fondu" min="0.5" max="6" step="0.5" value="${r.fondu}" style="--v:${(r.fondu - .5) / 5.5 * 100}%"></div>`
     + `<div class="ligne"><span>Peur</span>${seg('intensite', r.intensite, [['doux', 'Doux'], ['normal', 'Normal'], ['frissons', 'Frissons']])}</div>`
-    + `<div class="ligne"><span>Chouette toute seule</span>${seg('decor', r.decor, [['normal', 'Oui'], ['rare', 'Rare'], ['coupe', 'Non']])}</div>`
+    + `<div class="ligne"><span>Bruits de la nuit tout seuls</span>${seg('decor', r.decor, [['normal', 'Oui'], ['rare', 'Rare'], ['coupe', 'Non']])}</div>`
     + `<div class="ligne"><span>Souffleur</span>${seg('souffleur', UI.souffleur, [[true, 'Oui'], [false, 'Non']])}</div>`
     + `<div class="ligne"><span>Numéro de la nuit</span><div class="compteur"><button data-n="-1" aria-label="Nuit précédente">−</button><b>${e.nuit}</b><button data-n="1" aria-label="Nuit suivante">+</button></div></div>`
     + `<h3>Rôles et ordre d’appel</h3><div id="rolesJeu"></div>`
     + `${UI.veille === false ? '<p class="note">L’écran risque de se mettre en veille : allonge le délai dans les réglages du téléphone.</p>' : ''}`
-    + `<div class="pile"><button class="second taille" data-g="aide">Aide du maître du jeu</button><button class="second taille" data-g="quitter">${Partie.repetition ? 'Finir la répétition' : 'Arrêter la partie'}</button></div>`;
+    + `<div class="pile"><button class="second taille" data-g="sons">Choisir les sons de chaque scène</button><button class="second taille" data-g="aide">Aide du maître du jeu</button><button class="second taille" data-g="quitter">${Partie.repetition ? 'Finir la répétition' : 'Arrêter la partie'}</button></div>`;
   listerRoles($('rolesJeu')); if (!d.open) d.showModal();
 }
 $('ouvrirReglages').onclick = ouvrirReglages;
@@ -224,6 +225,7 @@ $('dReglages').addEventListener('click', ev => {
   if (c) b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   if (n) { Partie.reglerNuit(Partie.e.nuit + +n); b.parentNode.querySelector('b').textContent = Partie.e.nuit; dessiner(); }
   if (g === 'aide') ouvrirAide();
+  if (g === 'sons') { $('dReglages').close(); ouvrirMiens(); }
   if (g === 'quitter') {
     if (!Partie.repetition && Date.now() - quitterSur > 4000) { quitterSur = Date.now(); b.textContent = 'Touche encore pour confirmer'; return; }
     $('dReglages').close(); if (Moteur.silence) Moteur.basculerSilence(); if (!Partie.repetition) Stockage.effacer('partie'); Partie.repetition = false; Partie.quitterEffets(); Moteur.toutArreter(); Partie.e = null; Object.assign(Moteur.etat, { scene: 'veillee', nuit: 1, tension: 15, pluie: 0 }); Moteur.majFond(); Moteur.majMusique(); preparer();
@@ -231,35 +233,69 @@ $('dReglages').addEventListener('click', ev => {
 });
 function ouvrirAide() {
   const d = $('dAide');
-  d.innerHTML = tete('tAide', 'Aide du maître du jeu') + `<h3>La règle du secret</h3><p><b>Appelle tous les rôles chaque nuit, même les morts.</b> Si tu en sautes un, tout le village comprend.</p><p>Noter une victime ne fait aucun bruit. Les sons qui partent tout seuls (chouette, volets) sont du décor : ils ne donnent jamais d’indice.</p>
+  d.innerHTML = tete('tAide', 'Aide du maître du jeu') + `<h3>La règle du secret</h3><p><b>Appelle tous les rôles chaque nuit, même les morts.</b> Si tu en sautes un, tout le village comprend.</p><p>Noter une victime ne fait aucun bruit. Les sons qui partent tout seuls (chouette, volets, chien, rafale, clocher) sont du décor : ils ne donnent jamais d’indice.</p>
   <h3>Le matin</h3><ol><li>Pendant la nuit, note le nombre de morts : 0, 1, 2 ou 3.</li><li><b>Suspense</b> monte aussi longtemps que tu parles.</li><li><b>Révéler</b> coupe tout, puis la cloche sonne. S’il y a deux morts, la deuxième cloche attend que tu appuies encore.</li></ol>
   <h3>Trucs de conteur</h3><ul><li>Parle plus bas que l’ambiance : ils se pencheront pour écouter.</li><li>Garde le hurlement pour les grands moments.</li><li>Un bruitage lancé pendant un silence fait deux fois plus d’effet.</li><li><b>La pluie</b> suit la partie : une touche pour une pluie fine, deux pour l’averse, trois pour l’arrêter. Elle couvre aussi les petits bruits des joueurs qui bougent.</li><li>Retoucher un bouton arrête son bruitage en douceur.</li></ul>
-  <h3>Sur un clavier</h3><p>Espace pour le silence, 1 à 6 pour les bruitages, N pour passer à la suite.</p>
-  <h3>Les sons</h3><p>Loup, chouette, feu, vent, grillons, oiseaux, foule, tonnerre, pluie, pas et bulles viennent du projet Moodist (licences Pixabay et CC0). Coq, porte, corbeau, cloches et souffle sont des enregistrements CC0 de Freesound, repris par le jeu de données ESC-50. Grognements : newagesoup (Freesound 338674, CC BY 3.0, ralenti), Lisa Redfern (domaine public) et ketamineface (CC0), repris du jeu libre Stendhal. Les autres ont été fabriqués pour cette appli.</p>`;
+  <h3>Choisir ses boutons</h3><p>Dans « Les sons » (la note de musique, en haut), coche les scènes où tu veux chaque son : une, plusieurs ou aucune. Une scène contient 9 boutons au maximum.</p>
+  <h3>Sur un clavier</h3><p>Espace pour le silence, 1 à 9 pour les bruitages, N pour passer à la suite.</p>
+  <h3>Les sons</h3><p>Loup, chouette, feu, vent, grillons, oiseaux, foule, tonnerre, pluie, pas et bulles viennent du projet Moodist (licences Pixabay et CC0). Coq, porte, corbeau, cloches, souffle, chien (rickyjezz), rafales (klangfabrik) et clocher (JarredGibb) sont des enregistrements CC0 de Freesound, repris par le jeu de données ESC-50. Coup de fusil : Joseph Sardin (BigSoundBank, CC0). Grognements : newagesoup (Freesound 338674, CC BY 3.0, ralenti), Lisa Redfern (domaine public) et ketamineface (CC0), repris du jeu libre Stendhal. Les autres ont été fabriqués pour cette appli.</p>`;
   d.showModal();
 }
 
-// ── Mes sons ──
+// ── Les sons : écouter, choisir les scènes, remplacer, enregistrer ──
 let enregistreur = null, brouillon = null, cible = null;
+let filtre = '', padsChanges = false, essai = null;
 function ouvrirMiens(msg = '') {
-  const d = $('dMiens'), moi = MesSons.liste.filter(s => s.id.startsWith('moi_'));
-  d.innerHTML = tete('tMiens', 'Mes sons') + (moi.length ? `<div id="miens">${moi.map(s => `<button class="pad taille" style="background:var(--trait)" data-ecouter="${s.id}"><span>${net(s.nom)}</span></button>`).join('')}</div>` : '<p>Enregistre ta voix, un grincement, un rire : ils apparaîtront ici, prêts à lancer pendant la partie.</p>')
-    + `<button class="plein taille" data-nouveau>${ico('micro')}Ajouter un son</button><p class="note" role="status">${net(msg)}</p>`
-    + (moi.length ? `<h3>Modifier mes sons</h3>${moi.map(s => `<div class="ligne"><span>${net(s.nom)}</span><button class="mini" data-changer="${s.id}">Refaire</button><button class="mini" data-jeter="${s.id}">Supprimer</button></div>`).join('')}` : '')
-    + `<h3>Remplacer un son de l’appli</h3>${Object.entries(SONS).map(([id, s]) => { const p = Moteur.perso[id]; return `<div class="ligne"><button class="rond" data-ecouter="${id}" aria-label="Écouter ${s.nom}">${ico('jouer')}</button><span class="${p ? 'moi' : ''}" style="flex:1">${s.nom}</span>${p ? `<button class="mini" data-jeter="${id}">D’origine</button>` : ''}<button class="mini" data-changer="${id}">${p ? 'Refaire' : 'Changer'}</button></div>`; }).join('')}`
-    + `<h3>Sauvegarde</h3><p>Ton navigateur peut effacer ces sons. Garde une copie, et sers-t’en pour les passer sur un autre téléphone.</p><div class="pile">${MesSons.liste.length ? '<button class="second taille" data-exporter>Exporter mes sons</button>' : ''}<label class="second taille fichier">Importer une sauvegarde<input type="file" accept=".json,application/json" data-importer aria-label="Importer une sauvegarde"></label></div>`;
-  if (!d.open) d.showModal();
+  const d = $('dMiens'), moi = MesSons.liste.filter(s => s.id.startsWith('moi_')), vus = new Set();
+  const rangee = id => {
+    const p = Disposition.pad(id), mien = id.startsWith('moi_'), son = p.son && !vus.has(p.son) ? p.son : null, perso = son && !mien && Moteur.perso[son]; vus.add(p.son);
+    const outils = mien ? `<button class="mini" data-changer="${id}">Refaire</button><button class="mini" data-jeter="${id}">Supprimer</button>` : son ? `${perso ? `<button class="mini" data-jeter="${son}">D’origine</button>` : ''}<button class="mini" data-changer="${son}">${perso ? 'Refaire' : 'Changer'}</button>` : '';
+    const detail = p.siRole ? `seulement si ${ROLES[p.siRole].nom} joue` : p.appel ? 'toujours dans Rôles s’il joue' : '';
+    return `<div class="son" data-pad="${id}"><div class="sonTete"><button class="rond" data-essai="${id}" aria-label="Écouter ${net(p.nom)}">${ico(p.ico)}</button><b class="${perso ? 'moi' : ''}">${net(p.nom)}${detail ? `<i>${detail}</i>` : ''}</b>${outils}</div>
+      <div class="scenes" role="group" aria-label="Scènes de ${net(p.nom)}">${ORDRE.map(s => `<button data-scene="${s}" aria-pressed="${(p.appel && s === 'roles') || Disposition.liste(s).includes(id)}" ${p.appel && s === 'roles' ? 'disabled' : ''}>${SCENES[s].court}</button>`).join('')}</div></div>`;
+  };
+  const groupe = (titre, ids) => ids.length ? `<section><h3>${titre}</h3>${ids.map(rangee).join('')}</section>` : '', tous = Object.keys(P), coup = id => P[id].seq || P[id].tenu, appel = id => /^role_/.test(P[id].son);
+  d.innerHTML = tete('tMiens', 'Les sons') + `<p>Touche une scène pour y mettre le son ou l’en retirer. Touche l’icône pour l’écouter.</p>
+    <button class="plein taille" data-nouveau>${ico('micro')}Ajouter un son</button><p class="note" role="status">${net(msg)}</p><div class="filtre" role="group" aria-label="Montrer les sons d’une scène"></div>`
+    + groupe('Mes enregistrements', moi.map(s => s.id)) + groupe('Les bruits', tous.filter(id => !coup(id) && !appel(id))) + groupe('Les coups de théâtre', tous.filter(coup)) + groupe('Les appels', tous.filter(appel))
+    + `<h3>Sauvegarde</h3><p>Ton navigateur peut effacer tes sons et tes choix. Garde une copie, et sers-t’en pour les passer sur un autre téléphone.</p><div class="pile">${MesSons.liste.length || Disposition.modifiee() ? '<button class="second taille" data-exporter>Exporter mes sons et mes choix</button>' : ''}<label class="second taille fichier">Importer une sauvegarde<input type="file" accept=".json,application/json" data-importer aria-label="Importer une sauvegarde"></label>${Disposition.modifiee() ? '<button class="second taille" data-origine>Remettre les boutons d’origine</button>' : ''}</div>`;
+  filtrer(); if (!d.open) d.showModal();
 }
+// les compteurs, et la vue d'une seule scène
+function filtrer() {
+  const d = $('dMiens'); compter();
+  d.querySelectorAll('.son').forEach(r => { r.hidden = !!filtre && r.querySelector(`[data-scene=${filtre}]`).getAttribute('aria-pressed') !== 'true'; });
+  d.querySelectorAll('section').forEach(s => { s.hidden = !s.querySelector('.son:not([hidden])'); });
+}
+function compter() { $('dMiens').querySelector('.filtre').innerHTML = `<button data-filtre="" aria-pressed="${!filtre}">Tous</button>` + ORDRE.map(s => `<button data-filtre="${s}" aria-pressed="${filtre === s}">${SCENES[s].court}<small>${Disposition.liste(s).length}/${Disposition.max(s)}</small></button>`).join(''); }
+function placer(b) {
+  const r = b.closest('.son'), s = b.dataset.scene; $('dMiens').querySelectorAll('.complet').forEach(x => x.remove());
+  if (!Disposition.basculer(r.dataset.pad, s)) { r.insertAdjacentHTML('beforeend', `<p class="note complet" role="alert">${SCENES[s].court} est complet (${Disposition.max(s)} sons). Retires-en un d’abord.</p>`); return; }
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); padsChanges = true; compter();
+}
+function finirEssai() { if (!essai) return; const a = essai; essai = null; clearTimeout(a.minuterie); a.arreter(); return a.id; }
+function essayer(id) {
+  if (finirEssai() === id) return; const p = Disposition.pad(id), M = Moteur; let duree, arreter, seul = false;
+  if (p.tenu) { const x = M.tambour(); duree = 2.5; seul = true; arreter = () => { x.arreter(); M.jouer('sfx_tambour_fin'); }; }
+  else if (p.seq === 'rumeur') { if (M.rumeur) return; Partie.seq('rumeur'); duree = 4; seul = true; arreter = () => { if (M.rumeur) Partie.seq('rumeur'); }; }
+  else if (p.seq) ({ duree, arreter } = Partie.seq(p.seq));
+  else { const x = M.jouer(p.son, p.opt); if (!x) return; duree = x.fin - M.ctx.currentTime; arreter = () => x.arreter(); }
+  essai = { id, arreter, coup: !p.son, minuterie: setTimeout(() => { if (seul) finirEssai(); else essai = null; }, duree * 1000) };
+}
+$('dMiens').addEventListener('close', () => { if (essai?.coup) finirEssai(); filtre = ''; if (padsChanges && Partie.e && !$('jeu').hidden) majPads(); padsChanges = false; });
 $('ouvrirMiens').onclick = () => ouvrirMiens();
 $('dMiens').addEventListener('click', async ev => {
-  const b = ev.target.closest('button'); if (!b) return; const { ecouter, changer, jeter } = b.dataset;
-  if (ecouter) Moteur.jouer(ecouter);
+  const b = ev.target.closest('button'); if (!b) return; const { essai: aEcouter, changer, jeter, scene } = b.dataset;
+  if (aEcouter) essayer(aEcouter);
+  if (scene) placer(b);
+  if ('filtre' in b.dataset) { filtre = b.dataset.filtre; filtrer(); }
+  if ('origine' in b.dataset) { if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Touche encore pour confirmer'; return; } Disposition.origine(); padsChanges = true; ouvrirMiens('Les boutons d’origine sont revenus.'); $('dMiens').scrollTop = 0; }
   if (changer) ouvrirSon(changer);
   if ('nouveau' in b.dataset) ouvrirSon(null);
-  if (jeter) { const haut = $('dMiens').scrollTop; await MesSons.jeter(jeter); ouvrirMiens(SONS[jeter] ? 'Le son d’origine est revenu.' : 'Son supprimé.'); $('dMiens').scrollTop = haut; }
+  if (jeter) { const haut = $('dMiens').scrollTop; await MesSons.jeter(jeter); if (jeter.startsWith('moi_')) Disposition.oublier(jeter); padsChanges = true; ouvrirMiens(SONS[jeter] ? 'Le son d’origine est revenu.' : 'Son supprimé.'); $('dMiens').scrollTop = haut; }
   if ('exporter' in b.dataset) exporter();
 });
-$('dMiens').addEventListener('change', async ev => { if (!('importer' in ev.target.dataset)) return; try { ouvrirMiens(`${await MesSons.importer(await ev.target.files[0].text())} sons importés.`); } catch { ouvrirMiens('Ce fichier n’est pas une sauvegarde de la Veillée des Loups.'); } $('dMiens').scrollTop = 0; });
+$('dMiens').addEventListener('change', async ev => { if (!('importer' in ev.target.dataset)) return; try { const n = await MesSons.importer(await ev.target.files[0].text()); padsChanges = true; ouvrirMiens(`Sauvegarde importée : ${n} son${n > 1 ? 's' : ''}, et tes choix de scènes.`); } catch { ouvrirMiens('Ce fichier n’est pas une sauvegarde de la Veillée des Loups.'); } $('dMiens').scrollTop = 0; });
 async function exporter() {
   const nom = 'mes-sons-veillee.json', txt = MesSons.exporter();
   try {
@@ -279,7 +315,7 @@ function ouvrirSon(id) {
   $('reecouter').onclick = ecouterBrouillon;
   $('garder').onclick = async () => {
     const n = $('nomSon')?.value.trim() || SONS[cible]?.nom || 'Mon son';
-    try { await MesSons.garder(cible || 'moi_' + Date.now().toString(36), n, brouillon); d.close(); ouvrirMiens('C’est gardé.'); $('dMiens').scrollTop = 0; } catch { $('noteSon').textContent = 'Le téléphone refuse d’enregistrer ce son. Libère de la place, ou quitte la navigation privée.'; }
+    try { await MesSons.garder(cible || 'moi_' + Date.now().toString(36), n, brouillon); d.close(); padsChanges = true; ouvrirMiens(SONS[cible] ? 'C’est gardé.' : 'C’est gardé. Choisis ses scènes juste en dessous.'); $('dMiens').scrollTop = 0; } catch { $('noteSon').textContent = 'Le téléphone refuse d’enregistrer ce son. Libère de la place, ou quitte la navigation privée.'; }
   };
   d.showModal();
 }

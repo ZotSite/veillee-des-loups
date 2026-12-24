@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Veillée des Loups</title>
+<meta name="claude:search" content="Sampler d’ambiances et de bruitages pour le maître du jeu d’une partie de Loup-Garou, en français. On choisit une scène (nuit, rôles, loups, matin, débat), on lance hurlements, chouette, cloche ou tonnerre du pouce, on note les victimes en silence puis on les révèle. Cartes des rôles et signes muets à montrer en plein écran la nuit, avec un éditeur pour les redessiner ou y mettre une photo. Interface sombre façon linogravure. Table de mixage, soundboard, boîte à sons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0908">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/polices.css">
+<link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+<section id="entree">
+  <h1>La Veillée des Loups</h1>
+  <div class="bas">
+    <p id="etatEntree" role="status"></p>
+    <button id="reprendre" class="plein taille" hidden></button>
+    <button id="allumer" class="plein taille">Allumer le feu</button>
+  </div>
+</section>
+
+<main id="preparation" hidden>
+  <h1>Avant la veillée</h1>
+  <p>Coche les rôles de la partie. Ne dis pas qui les joue : ça, tu le gardes en tête.</p>
+  <div id="roles"></div>
+  <h2>Le matériel</h2>
+  <ul class="verif">
+    <li><label><input type="checkbox"> Le son du téléphone est monté, le mode silencieux est coupé</label></li>
+    <li><label><input type="checkbox"> L’enceinte est connectée</label></li>
+    <li><label><input type="checkbox"> « Ne pas déranger » est activé</label></li>
+    <li><label><input type="checkbox"> Il y a assez de batterie</label></li>
+  </ul>
+  <button id="essai" class="second taille" style="width:100%;margin-top:8px">Tester le son de l’enceinte</button>
+  <div class="depart">
+    <button id="commencer" class="plein taille">Commencer la veillée</button>
+    <button id="repeter" class="second taille">Répéter tout seul (3 minutes)</button>
+    <button id="versMiens" class="second taille">Mes sons</button>
+    <button id="versCartes" class="second taille">Mes cartes à montrer</button>
+  </div>
+</main>
+
+<main id="jeu" hidden>
+  <header>
+    <span id="paysage" style="display:contents"></span>
+    <span class="nuit" id="nuit"></span>
+    <div class="outils">
+      <button id="ouvrirCartes" aria-label="Cartes à montrer"></button>
+      <button id="ouvrirMiens" aria-label="Mes sons"></button>
+      <button id="masquer" aria-label="Masquer l’écran"></button>
+      <button id="ouvrirReglages" aria-label="Réglages"></button>
+    </div>
+    <h1 id="scene"></h1>
+    <p id="souffle"></p>
+  </header>
+  <nav id="rail" aria-label="Scènes"></nav>
+  <section id="pads" aria-label="Bruitages de la scène"></section>
+  <section id="matin" aria-label="Ce matin"></section>
+  <div id="action"></div>
+  <footer id="barre">
+    <div class="tension"><label for="tension">Tension</label><input type="range" id="tension" min="0" max="100" value="15"></div>
+    <div class="reflexes" id="reflexes"></div>
+  </footer>
+</main>
+
+<div id="masque" hidden>
+  <p>Appui long ici pour rallumer</p>
+  <button class="taille" id="mReveler" hidden>Révéler</button>
+  <div><button class="taille" data-r="chouette">Chouette</button><button class="taille" data-r="loup">Loup</button><button class="taille" data-r="tonnerre">Tonnerre</button><button class="taille" data-r="pluie">Pluie</button></div>
+  <button class="taille" id="mCartes">Montrer une carte</button>
+  <button class="taille" data-r="silence" id="mSilence">Silence</button>
+</div>
+<button id="reveil" hidden>Touche l’écran pour réveiller le son</button>
+
+<dialog id="dReglages" aria-labelledby="tReglages"></dialog>
+<dialog id="dMiens" aria-labelledby="tMiens"></dialog>
+<dialog id="dSon" aria-labelledby="tSon"></dialog>
+<dialog id="dAide" aria-labelledby="tAide"></dialog>
+<dialog id="cartes" aria-labelledby="tCartes"></dialog>
+<dialog id="montre" aria-label="Carte montrée"></dialog>
+<dialog id="dCarte" aria-labelledby="tCarte"></dialog>
+
+<script src="js/sons.js"></script>
+<script src="js/banque.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/partie.js"></script>
+<script src="js/dessins.js"></script>
+<script src="js/interface.js"></script>
+<script src="js/cartes-dessins.js"></script>
+<script src="js/cartes.js"></script>
+</body>
+</html>
